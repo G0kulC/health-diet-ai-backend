@@ -1,0 +1,675 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Health & Diet Recommendation API",
+        "description": "\n## AI-Based Personalized Health & Diet Recommendation System\n\n### How it works\n1. Submit your health metrics (age, height, weight, lifestyle factors)\n2. The ML model (RandomForestClassifier) predicts your **obesity level**\n3. The system filters a real **nutrition dataset** based on your predicted level\n4. You receive **top-10 personalised food recommendations** with full macro details\n\n### Dataset Sources\n- [Obesity Level Prediction](https://www.kaggle.com/datasets/fatemehmehrparvar/obesity-levels)\n- [Nutrition Details](https://www.kaggle.com/datasets/niharika41298/nutrition-details-for-most-common-foods)\n\n### Authentication\nRegister → Login → use Bearer token for protected endpoints.\n    ",
+        "version": "1.0.0"
+    },
+    "paths": {
+        "/auth/register": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Register a new user",
+                "description": "Create a new user account. Email and username must be unique.",
+                "operationId": "register_auth_register_post",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UserCreate"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/login": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Login and get a JWT token",
+                "description": "Authenticate with email + password and receive a Bearer JWT.",
+                "operationId": "login_auth_login_post",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LoginRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TokenResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/users/me": {
+            "get": {
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Get current authenticated user",
+                "description": "Returns the profile of the currently authenticated user.",
+                "operationId": "get_me_users_me_get",
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "HTTPBearer": []
+                    }
+                ]
+            }
+        },
+        "/recommendations/ml": {
+            "post": {
+                "tags": [
+                    "Recommendations"
+                ],
+                "summary": "ML-based personalized diet recommendation",
+                "description": "**ML-Based Personalized Health & Diet Recommendation**\n\nSubmit health metrics → get obesity prediction + personalised food list.\nAuthentication is optional — pass a Bearer token for future history features.",
+                "operationId": "get_ml_recommendation_recommendations_ml_post",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RecommendationRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RecommendationResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "HTTPBearer": []
+                    }
+                ]
+            }
+        },
+        "/recommendations/obesity-levels": {
+            "get": {
+                "tags": [
+                    "Recommendations"
+                ],
+                "summary": "List all predictable obesity levels",
+                "description": "Returns all class labels the ML model can predict.",
+                "operationId": "list_obesity_levels_recommendations_obesity_levels_get",
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/": {
+            "get": {
+                "tags": [
+                    "Health"
+                ],
+                "summary": "Root",
+                "operationId": "root__get",
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/health": {
+            "get": {
+                "tags": [
+                    "Health"
+                ],
+                "summary": "Health Check",
+                "operationId": "health_check_health_get",
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "FoodItem": {
+                "properties": {
+                    "food_name": {
+                        "type": "string",
+                        "title": "Food Name"
+                    },
+                    "calories": {
+                        "type": "number",
+                        "title": "Calories"
+                    },
+                    "protein": {
+                        "type": "number",
+                        "title": "Protein"
+                    },
+                    "carbs": {
+                        "type": "number",
+                        "title": "Carbs"
+                    },
+                    "fat": {
+                        "type": "number",
+                        "title": "Fat"
+                    },
+                    "sugar": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Sugar"
+                    },
+                    "sodium": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Sodium"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "food_name",
+                    "calories",
+                    "protein",
+                    "carbs",
+                    "fat"
+                ],
+                "title": "FoodItem"
+            },
+            "HTTPValidationError": {
+                "properties": {
+                    "detail": {
+                        "items": {
+                            "$ref": "#/components/schemas/ValidationError"
+                        },
+                        "type": "array",
+                        "title": "Detail"
+                    }
+                },
+                "type": "object",
+                "title": "HTTPValidationError"
+            },
+            "LoginRequest": {
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "title": "Email"
+                    },
+                    "password": {
+                        "type": "string",
+                        "title": "Password"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "email",
+                    "password"
+                ],
+                "title": "LoginRequest",
+                "example": {
+                    "email": "alice@example.com",
+                    "password": "securepassword"
+                }
+            },
+            "RecommendationRequest": {
+                "properties": {
+                    "age": {
+                        "type": "integer",
+                        "maximum": 120.0,
+                        "minimum": 1.0,
+                        "title": "Age",
+                        "description": "Age in years"
+                    },
+                    "height": {
+                        "type": "number",
+                        "maximum": 3.0,
+                        "minimum": 0.5,
+                        "title": "Height",
+                        "description": "Height in metres (e.g. 1.75)"
+                    },
+                    "weight": {
+                        "type": "number",
+                        "maximum": 500.0,
+                        "minimum": 10.0,
+                        "title": "Weight",
+                        "description": "Weight in kilograms"
+                    },
+                    "gender": {
+                        "type": "string",
+                        "title": "Gender",
+                        "description": "Male or Female",
+                        "default": "Male"
+                    },
+                    "family_history_with_overweight": {
+                        "type": "string",
+                        "title": "Family History With Overweight",
+                        "description": "yes or no"
+                    },
+                    "favc": {
+                        "type": "string",
+                        "title": "Favc",
+                        "description": "Frequent high-caloric food consumption (yes/no)",
+                        "default": "no"
+                    },
+                    "caec": {
+                        "type": "string",
+                        "title": "Caec",
+                        "description": "Eating between meals: no/Sometimes/Frequently/Always",
+                        "default": "Sometimes"
+                    },
+                    "smoke": {
+                        "type": "string",
+                        "title": "Smoke",
+                        "description": "Smoker (yes/no)",
+                        "default": "no"
+                    },
+                    "scc": {
+                        "type": "string",
+                        "title": "Scc",
+                        "description": "Calorie monitoring (yes/no)",
+                        "default": "no"
+                    },
+                    "calc": {
+                        "type": "string",
+                        "title": "Calc",
+                        "description": "Alcohol consumption: no/Sometimes/Frequently/Always",
+                        "default": "no"
+                    },
+                    "mtrans": {
+                        "type": "string",
+                        "title": "Mtrans",
+                        "description": "Transport mode: Automobile/Bike/Motorbike/Public_Transportation/Walking",
+                        "default": "Public_Transportation"
+                    },
+                    "physical_activity": {
+                        "type": "number",
+                        "maximum": 5.0,
+                        "minimum": 0.0,
+                        "title": "Physical Activity",
+                        "description": "Physical activity frequency 0–5"
+                    },
+                    "water_intake": {
+                        "type": "number",
+                        "maximum": 10.0,
+                        "minimum": 0.0,
+                        "title": "Water Intake",
+                        "description": "Daily water intake in litres"
+                    },
+                    "ncp": {
+                        "type": "number",
+                        "maximum": 6.0,
+                        "minimum": 1.0,
+                        "title": "Ncp",
+                        "description": "Number of main meals per day",
+                        "default": 3.0
+                    },
+                    "faf": {
+                        "type": "number",
+                        "maximum": 5.0,
+                        "minimum": 0.0,
+                        "title": "Faf",
+                        "description": "Physical activity frequency (FAF)",
+                        "default": 1.0
+                    },
+                    "tue": {
+                        "type": "number",
+                        "maximum": 5.0,
+                        "minimum": 0.0,
+                        "title": "Tue",
+                        "description": "Time using technology devices (hours/day)",
+                        "default": 1.0
+                    },
+                    "ch2o": {
+                        "type": "number",
+                        "maximum": 10.0,
+                        "minimum": 0.0,
+                        "title": "Ch2O",
+                        "description": "Water consumption (CH2O) in litres",
+                        "default": 2.0
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "age",
+                    "height",
+                    "weight",
+                    "family_history_with_overweight",
+                    "physical_activity",
+                    "water_intake"
+                ],
+                "title": "RecommendationRequest",
+                "example": {
+                    "age": 25,
+                    "caec": "Sometimes",
+                    "calc": "no",
+                    "ch2o": 2.0,
+                    "faf": 1.0,
+                    "family_history_with_overweight": "yes",
+                    "favc": "yes",
+                    "gender": "Male",
+                    "height": 1.7,
+                    "mtrans": "Public_Transportation",
+                    "ncp": 3.0,
+                    "physical_activity": 1,
+                    "scc": "no",
+                    "smoke": "no",
+                    "tue": 1.0,
+                    "water_intake": 2,
+                    "weight": 85
+                }
+            },
+            "RecommendationResponse": {
+                "properties": {
+                    "bmi": {
+                        "type": "number",
+                        "title": "Bmi"
+                    },
+                    "bmi_category": {
+                        "type": "string",
+                        "title": "Bmi Category"
+                    },
+                    "predicted_obesity_level": {
+                        "type": "string",
+                        "title": "Predicted Obesity Level"
+                    },
+                    "confidence_score": {
+                        "type": "number",
+                        "title": "Confidence Score"
+                    },
+                    "class_probabilities": {
+                        "additionalProperties": {
+                            "type": "number"
+                        },
+                        "type": "object",
+                        "title": "Class Probabilities"
+                    },
+                    "recommended_foods": {
+                        "items": {
+                            "$ref": "#/components/schemas/FoodItem"
+                        },
+                        "type": "array",
+                        "title": "Recommended Foods"
+                    },
+                    "dietary_notes": {
+                        "type": "string",
+                        "title": "Dietary Notes"
+                    },
+                    "total_foods_in_category": {
+                        "type": "integer",
+                        "title": "Total Foods In Category"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "bmi",
+                    "bmi_category",
+                    "predicted_obesity_level",
+                    "confidence_score",
+                    "class_probabilities",
+                    "recommended_foods",
+                    "dietary_notes",
+                    "total_foods_in_category"
+                ],
+                "title": "RecommendationResponse"
+            },
+            "TokenResponse": {
+                "properties": {
+                    "access_token": {
+                        "type": "string",
+                        "title": "Access Token"
+                    },
+                    "token_type": {
+                        "type": "string",
+                        "title": "Token Type",
+                        "default": "bearer"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "access_token"
+                ],
+                "title": "TokenResponse"
+            },
+            "UserCreate": {
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "title": "Email"
+                    },
+                    "username": {
+                        "type": "string",
+                        "maxLength": 50,
+                        "minLength": 3,
+                        "title": "Username"
+                    },
+                    "password": {
+                        "type": "string",
+                        "maxLength": 100,
+                        "minLength": 6,
+                        "title": "Password"
+                    },
+                    "full_name": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Full Name"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "email",
+                    "username",
+                    "password"
+                ],
+                "title": "UserCreate",
+                "example": {
+                    "email": "alice@example.com",
+                    "full_name": "Alice Smith",
+                    "password": "securepassword",
+                    "username": "alice"
+                }
+            },
+            "UserResponse": {
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "title": "Id"
+                    },
+                    "email": {
+                        "type": "string",
+                        "title": "Email"
+                    },
+                    "username": {
+                        "type": "string",
+                        "title": "Username"
+                    },
+                    "full_name": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Full Name"
+                    },
+                    "is_active": {
+                        "type": "boolean",
+                        "title": "Is Active"
+                    },
+                    "created_at": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "date-time"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Created At"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "id",
+                    "email",
+                    "username",
+                    "is_active"
+                ],
+                "title": "UserResponse"
+            },
+            "ValidationError": {
+                "properties": {
+                    "loc": {
+                        "items": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "integer"
+                                }
+                            ]
+                        },
+                        "type": "array",
+                        "title": "Location"
+                    },
+                    "msg": {
+                        "type": "string",
+                        "title": "Message"
+                    },
+                    "type": {
+                        "type": "string",
+                        "title": "Error Type"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "loc",
+                    "msg",
+                    "type"
+                ],
+                "title": "ValidationError"
+            }
+        },
+        "securitySchemes": {
+            "HTTPBearer": {
+                "type": "http",
+                "scheme": "bearer"
+            }
+        }
+    }
+}
