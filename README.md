@@ -35,18 +35,19 @@ system-backend/
 │   │
 │   ├── models/
 │   │   ├── __init__.py
-│   │   └── user.py                    ← SQLAlchemy User ORM model
+│   │   ├── user.py                    ← SQLAlchemy User ORM model
+│   │   └── recommendation_history.py  ← RecommendationHistory ORM model (per-user history)
 │   │
 │   ├── schemas/
 │   │   ├── __init__.py
 │   │   ├── user.py                    ← UserCreate, UserOut, Token, LoginRequest
-│   │   └── recommendation.py          ← RecommendationRequest, RecommendationResponse, FoodItem
+│   │   └── recommendation.py          ← RecommendationRequest, RecommendationResponse, FoodItem, HistoryItem, HistoryResponse
 │   │
 │   ├── routers/
 │   │   ├── __init__.py
 │   │   ├── auth.py                    ← POST /auth/register, POST /auth/login
 │   │   ├── users.py                   ← GET /users/me
-│   │   └── recommendations.py         ← POST /recommendations/ml  ← MAIN ENDPOINT
+│   │   └── recommendations.py         ← POST /recommendations/ml, GET /recommendations/history  ← MAIN ENDPOINTS
 │   │
 │   └── services/
 │       ├── __init__.py
@@ -134,17 +135,20 @@ uvicorn app.main:app --reload --port 8000
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| GET | `/` | ❌ | Health check |
-| GET | `/health` | ❌ | Model & dataset status |
-| POST | `/auth/register` | ❌ | Register a new user |
-| POST | `/auth/login` | ❌ | Login → JWT Bearer token |
-| GET | `/users/me` | ✅ JWT | Current user profile |
-| POST | `/recommendations/ml` | Optional | **ML-based diet recommendations** |
-| GET | `/recommendations/obesity-levels` | ❌ | List all obesity classes |
+| GET | `/` | No | App status & info |
+| GET | `/health` | No | ML model & dataset status |
+| POST | `/auth/register` | No | Register a new user |
+| POST | `/auth/login` | No | Login → JWT Bearer token |
+| GET | `/users/me` | Required | Current user profile |
+| POST | `/recommendations/ml` | Optional | **ML-based diet recommendations** — saves to history if token provided |
+| GET | `/recommendations/history` | Required | Paginated recommendation history for current user (`?skip=0&limit=20`) |
+| GET | `/recommendations/obesity-levels` | No | List all 7 obesity classes the model can predict |
 
 ---
 
-## Example Request — POST /recommendations/ml
+## Example Requests & Responses
+
+### POST /recommendations/ml (guest)
 
 ```bash
 curl -X POST http://localhost:8000/recommendations/ml \
@@ -160,8 +164,6 @@ curl -X POST http://localhost:8000/recommendations/ml \
   }'
 ```
 
-## Example Response
-
 ```json
 {
   "bmi": 29.41,
@@ -172,8 +174,10 @@ curl -X POST http://localhost:8000/recommendations/ml \
     "Insufficient_Weight": 0.01,
     "Normal_Weight": 0.05,
     "Overweight_Level_I": 0.87,
-    "Overweight_Level_II": 0.05,
-    "Obesity_Type_I": 0.02
+    "Overweight_Level_II": 0.04,
+    "Obesity_Type_I": 0.02,
+    "Obesity_Type_II": 0.01,
+    "Obesity_Type_III": 0.00
   },
   "recommended_foods": [
     {
@@ -187,7 +191,47 @@ curl -X POST http://localhost:8000/recommendations/ml \
     }
   ],
   "dietary_notes": "Low-calorie, low-fat foods to support gradual weight reduction.",
-  "total_foods_in_category": 142
+  "bmr": 1923.5,
+  "daily_calorie_target": 2501,
+  "total_foods_filtered": 142
+}
+```
+
+### POST /recommendations/ml (authenticated — saves to history)
+
+```bash
+curl -X POST http://localhost:8000/recommendations/ml \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token>" \
+  -d '{ ... same body ... }'
+```
+
+### GET /recommendations/history
+
+```bash
+curl http://localhost:8000/recommendations/history \
+  -H "Authorization: Bearer <token>"
+```
+
+```json
+{
+  "total": 3,
+  "items": [
+    {
+      "id": 3,
+      "age": 25,
+      "gender": "Male",
+      "height": 1.70,
+      "weight": 85,
+      "bmi": 29.41,
+      "bmi_category": "Overweight",
+      "predicted_obesity_level": "Overweight_Level_I",
+      "confidence_score": 0.87,
+      "bmr": 1923.5,
+      "daily_calorie_target": 2501,
+      "created_at": "2026-03-25T10:32:00+00:00"
+    }
+  ]
 }
 ```
 
@@ -205,3 +249,5 @@ Open **http://localhost:8000/docs** after starting the server.
 - The nutrition CSV is held **in-memory** as a pandas DataFrame — no additional database needed.
 - All food recommendations are **derived dynamically** from the ML prediction + dataset filtering. No hardcoded food lists.
 - Authentication is **optional** on the ML endpoint — supports both authenticated and guest access.
+- When a valid Bearer token is provided on `POST /recommendations/ml`, the result is **automatically saved** to the `recommendation_history` table.
+- `GET /recommendations/history` returns results **newest first** with `skip`/`limit` pagination. The history table is created automatically on startup via `Base.metadata.create_all()`.

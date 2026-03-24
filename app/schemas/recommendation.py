@@ -99,3 +99,27 @@ class RecommendationResponse(BaseModel):
     bmr: float                    # Basal Metabolic Rate (kcal/day)
     daily_calorie_target: int     # Adjusted target based on obesity level
     total_foods_filtered: int     # Foods matched by the dietary profile filter
+
+
+# ── History ───────────────────────────────────────────────────────────────────
+
+class HistoryItem(BaseModel):
+    id: int
+    age: int
+    gender: str
+    height: float
+    weight: float
+    bmi: float
+    bmi_category: str
+    predicted_obesity_level: str
+    confidence_score: float
+    bmr: float
+    daily_calorie_target: int
+    created_at: str
+
+    model_config = {"from_attributes": True}
+
+
+class HistoryResponse(BaseModel):
+    total: int
+    items: List[HistoryItem]

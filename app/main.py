@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 
 from app.core.config import settings
 from app.database import Base, engine
+from app.models import recommendation_history  # noqa: F401 — registers table with Base
 from app.routers import auth, recommendations, users
 from app.services.nutrition_service import normalize_columns
 

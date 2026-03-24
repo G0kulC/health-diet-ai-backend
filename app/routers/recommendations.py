@@ -15,9 +15,16 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.orm import Session
 
+from app.core.dependencies import get_current_user, get_db
 from app.core.security import decode_token
-from app.schemas.recommendation import RecommendationRequest, RecommendationResponse
+from app.models.recommendation_history import RecommendationHistory
+from app.schemas.recommendation import (
+    HistoryResponse,
+    RecommendationRequest,
+    RecommendationResponse,
+)
 from app.services.ml_service import classify_bmi, predict_obesity
 from app.services.nutrition_service import get_food_recommendations
 
@@ -89,6 +96,7 @@ async def get_ml_recommendation(
     payload: RecommendationRequest,
     request: Request,
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_optional),
+    db: Session = Depends(get_db),
 ):
     """
     **ML-Based Personalized Health & Diet Recommendation**
@@ -96,7 +104,7 @@ async def get_ml_recommendation(
     Submit health metrics → get obesity prediction + personalised food list,
     BMR, and daily calorie target.
 
-    Authentication is optional — pass a Bearer token for future history features.
+    Authentication is optional — pass a Bearer token to save this result to your history.
     """
     model, encoders_bundle, nutrition_df = _load_state(request)
 
@@ -140,6 +148,34 @@ async def get_ml_recommendation(
         logger.exception(f"Nutrition filtering error: {exc}")
         raise HTTPException(status_code=500, detail=f"Food recommendation failed: {exc}")
 
+    # ── Save history if user is authenticated ─────────────────────────────────
+    if credentials is not None:
+        try:
+            from app.models.user import User
+            token_payload = decode_token(credentials.credentials)
+            if token_payload:
+                user_id = token_payload.get("sub")
+                if user_id:
+                    user = db.query(User).filter(User.id == int(user_id), User.is_active == True).first()
+                    if user:
+                        db.add(RecommendationHistory(
+                            user_id=user.id,
+                            age=payload.age,
+                            gender=payload.gender,
+                            height=payload.height,
+                            weight=payload.weight,
+                            bmi=bmi,
+                            bmi_category=bmi_category,
+                            predicted_obesity_level=predicted_level,
+                            confidence_score=round(confidence, 4),
+                            bmr=bmr,
+                            daily_calorie_target=calorie_target,
+                        ))
+                        db.commit()
+                        logger.info(f"History saved for user_id={user.id}")
+        except Exception as exc:
+            logger.warning(f"Could not save recommendation history: {exc}")
+
     return RecommendationResponse(
         bmi=bmi,
         bmi_category=bmi_category,
@@ -151,6 +187,34 @@ async def get_ml_recommendation(
         bmr=bmr,
         daily_calorie_target=calorie_target,
         total_foods_filtered=total_matched,
+    )
+
+
+@router.get("/history", response_model=HistoryResponse, summary="Get current user's recommendation history")
+def get_history(
+    skip: int = 0,
+    limit: int = 20,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    """Returns the authenticated user's past recommendation results, newest first."""
+    query = (
+        db.query(RecommendationHistory)
+        .filter(RecommendationHistory.user_id == current_user.id)
+        .order_by(RecommendationHistory.created_at.desc())
+    )
+    total = query.count()
+    items = query.offset(skip).limit(limit).all()
+
+    return HistoryResponse(
+        total=total,
+        items=[
+            {
+                **{c.name: getattr(row, c.name) for c in row.__table__.columns if c.name != "created_at"},
+                "created_at": row.created_at.isoformat() if row.created_at else None,
+            }
+            for row in items
+        ],
     )
 
 
